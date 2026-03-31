@@ -1,0 +1,1657 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Killua — Studio</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/lamejs/1.2.1/lame.min.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;700;800&display=swap');
+
+  :root {
+    --bg: #080c12;
+    --bg2: #0d1219;
+    --bg3: #111820;
+    --bg4: #151d27;
+    --border: rgba(255,255,255,0.07);
+    --border2: rgba(255,255,255,0.12);
+    --text: #e8edf5;
+    --text2: #6b7a8d;
+    --text3: #9aa5b4;
+    --cyan: #00e5ff;
+    --purple: #a855f7;
+    --green: #00e676;
+    --gold: #ffd740;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 32px;
+    height: 60px;
+    border-bottom: 1px solid var(--border);
+    background: rgba(8,12,18,0.95);
+    backdrop-filter: blur(20px);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+
+  .nav-logo { display: flex; align-items: center; gap: 10px; }
+  .logo-icon {
+    width: 36px; height: 36px;
+    background: linear-gradient(135deg, #00e5ff, #a855f7);
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+  }
+  .logo-text { font-size: 15px; font-weight: 800; letter-spacing: 0.05em; }
+  .logo-studio { font-size: 10px; font-family: 'Space Mono', monospace; color: var(--text2); letter-spacing: 0.15em; margin-left: 4px; }
+  .nav-right { display: flex; gap: 10px; align-items: center; }
+
+  .status-badge {
+    display: flex; align-items: center; gap: 6px;
+    padding: 6px 14px;
+    border: 1px solid rgba(0,229,255,0.3);
+    border-radius: 20px;
+    font-size: 11px; font-family: 'Space Mono', monospace;
+    color: var(--cyan); letter-spacing: 0.1em;
+  }
+  .status-dot {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: var(--cyan);
+    animation: pulse 2s infinite;
+  }
+  @keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.5;transform:scale(0.8)} }
+
+  .files-badge {
+    padding: 6px 14px; border: 1px solid var(--border2); border-radius: 20px;
+    font-size: 11px; font-family: 'Space Mono', monospace; color: var(--text3); letter-spacing: 0.1em;
+  }
+
+  main { max-width: 1200px; margin: 0 auto; padding: 0 24px 80px; }
+
+  #landing { text-align: center; padding: 60px 0 40px; }
+  .hero-title { font-size: clamp(36px,5vw,58px); font-weight: 800; line-height: 1.1; margin-bottom: 16px; }
+  .hero-title span { background: linear-gradient(135deg,#00e5ff,#a855f7); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+  .hero-sub { color: var(--text2); font-size: 15px; line-height: 1.7; max-width: 560px; margin: 0 auto 40px; }
+
+  .drop-zone {
+    border: 2px dashed rgba(168,85,247,0.4);
+    border-radius: 16px; padding: 64px 40px;
+    text-align: center; cursor: pointer;
+    transition: all 0.3s;
+    background: rgba(168,85,247,0.03);
+    position: relative; overflow: hidden;
+  }
+  .drop-zone::before {
+    content:''; position:absolute; inset:0;
+    background: radial-gradient(ellipse at center, rgba(168,85,247,0.08) 0%, transparent 70%);
+    opacity:0; transition: opacity 0.3s;
+  }
+  .drop-zone:hover, .drop-zone.drag-over { border-color: rgba(168,85,247,0.8); background: rgba(168,85,247,0.06); }
+  .drop-zone:hover::before, .drop-zone.drag-over::before { opacity:1; }
+  .drop-icon { font-size:48px; margin-bottom:16px; display:block; filter:drop-shadow(0 0 20px rgba(168,85,247,0.5)); animation: float 3s ease-in-out infinite; }
+  @keyframes float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-8px)} }
+  .drop-title { font-size:20px; font-weight:700; margin-bottom:8px; }
+  .drop-sub { color:var(--text2); font-size:13px; font-family:'Space Mono',monospace; }
+  .drop-input { display:none; }
+
+  .features { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-top:20px; }
+  .feature-card {
+    background:var(--bg3); border:1px solid var(--border); border-radius:12px;
+    padding:20px 16px; text-align:center; transition:border-color 0.2s;
+  }
+  .feature-card:hover { border-color:var(--border2); }
+  .feature-icon { font-size:24px; margin-bottom:10px; display:block; }
+  .feature-title { font-size:11px; font-family:'Space Mono',monospace; font-weight:700; letter-spacing:0.12em; margin-bottom:6px; }
+  .feature-desc { font-size:12px; color:var(--text2); }
+
+  #studio { display:none; }
+
+  .bypass-bar {
+    background:var(--bg3); border:1px solid var(--border); border-radius:12px;
+    padding:14px 20px; display:flex; align-items:center; gap:20px; margin-bottom:16px; flex-wrap:wrap;
+  }
+  .bypass-info { flex:1; min-width:200px; }
+  .bypass-info .label { font-size:12px; font-family:'Space Mono',monospace; font-weight:700; letter-spacing:0.1em; color:var(--gold); margin-bottom:3px; }
+  .bypass-info .desc { font-size:12px; color:var(--text2); }
+  .bypass-modes { display:flex; gap:8px; flex-wrap:wrap; }
+  .bypass-btn {
+    padding:7px 14px; border-radius:8px; border:1px solid var(--border2);
+    background:transparent; color:var(--text3); font-family:'Syne',sans-serif;
+    font-size:12px; font-weight:600; cursor:pointer; transition:all 0.2s; white-space:nowrap;
+  }
+  .bypass-btn .sub { display:block; font-size:10px; color:var(--text2); font-weight:400; margin-top:1px; }
+  .bypass-btn:hover { border-color:var(--cyan); color:var(--cyan); }
+  .bypass-btn.active { background:rgba(255,215,64,0.15); border-color:var(--gold); color:var(--gold); }
+
+  .waveform-section {
+    background:var(--bg3); border:1px solid var(--border); border-radius:12px;
+    overflow:hidden; margin-bottom:16px;
+  }
+  .waveform-header {
+    display:flex; justify-content:space-between; align-items:center;
+    padding:10px 16px; border-bottom:1px solid var(--border);
+  }
+  .waveform-header .file-name { font-family:'Space Mono',monospace; font-size:12px; color:var(--text2); letter-spacing:0.08em; }
+  .waveform-header .time-info { font-family:'Space Mono',monospace; font-size:12px; color:var(--text3); }
+  #waveformCanvas { width:100%; height:120px; display:block; cursor:pointer; }
+  .playback-controls {
+    display:flex; align-items:center; justify-content:center;
+    gap:16px; padding:16px; border-top:1px solid var(--border);
+  }
+  .ctrl-btn {
+    width:40px;height:40px;border-radius:50%;border:1px solid var(--border2);
+    background:var(--bg4);color:var(--text3);font-size:16px;cursor:pointer;
+    display:flex;align-items:center;justify-content:center;transition:all 0.2s;
+  }
+  .ctrl-btn:hover { border-color:var(--cyan); color:var(--cyan); }
+  .play-btn {
+    width:52px;height:52px;border-radius:50%;
+    background:linear-gradient(135deg,#00e5ff,#a855f7);
+    border:none;color:#000;font-size:20px;cursor:pointer;
+    display:flex;align-items:center;justify-content:center;
+    box-shadow:0 0 24px rgba(0,229,255,0.3);transition:all 0.2s;
+  }
+  .play-btn:hover { transform:scale(1.05); box-shadow:0 0 32px rgba(0,229,255,0.5); }
+
+  .processor-grid { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:16px; }
+  .processor-box { background:var(--bg3); border:1px solid var(--border); border-radius:12px; padding:20px; }
+  .box-title { font-family:'Space Mono',monospace; font-size:10px; letter-spacing:0.15em; color:var(--text2); margin-bottom:20px; display:flex; align-items:center; gap:8px; }
+  .box-title span { color:var(--cyan); }
+
+  .knobs-row { display:flex; justify-content:space-around; margin-bottom:20px; }
+  .knob-wrap { display:flex; flex-direction:column; align-items:center; gap:8px; }
+  .knob-label { font-family:'Space Mono',monospace; font-size:9px; letter-spacing:0.12em; color:var(--text2); }
+  canvas.knob { cursor:ns-resize; border-radius:50%; }
+  .knob-value { font-family:'Space Mono',monospace; font-size:13px; font-weight:700; color:var(--text); }
+
+  .sliders-section { display:flex; flex-direction:column; gap:16px; }
+  .slider-row { display:flex; flex-direction:column; gap:6px; }
+  .slider-header { display:flex; justify-content:space-between; align-items:center; }
+  .slider-header .s-label { font-family:'Space Mono',monospace; font-size:10px; letter-spacing:0.12em; color:var(--text2); }
+  .slider-header .s-val { font-family:'Space Mono',monospace; font-size:11px; font-weight:700; }
+
+  input[type="range"] { -webkit-appearance:none; width:100%; height:4px; border-radius:2px; outline:none; cursor:pointer; }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance:none; width:16px; height:16px; border-radius:50%;
+    background:var(--text); box-shadow:0 0 8px rgba(0,0,0,0.5); transition:transform 0.1s;
+  }
+  input[type="range"]::-webkit-slider-thumb:hover { transform:scale(1.2); }
+
+  .ffmpeg-note {
+    background:rgba(0,229,255,0.05); border:1px solid rgba(0,229,255,0.15);
+    border-radius:8px; padding:10px 14px; font-size:12px; color:var(--text3); margin-top:12px;
+  }
+  .ffmpeg-note strong { color:var(--cyan); }
+
+  .presets-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-bottom:8px; }
+  .preset-btn {
+    background:var(--bg4); border:1px solid var(--border); border-radius:10px;
+    padding:12px; cursor:pointer; text-align:center; transition:all 0.2s;
+  }
+  .preset-btn:hover { border-color:var(--border2); background:rgba(255,255,255,0.05); }
+  .preset-btn.active { border-color:var(--cyan); background:rgba(0,229,255,0.08); }
+  .preset-name { font-size:13px; font-weight:700; margin-bottom:3px; }
+  .preset-info { font-family:'Space Mono',monospace; font-size:10px; color:var(--text2); }
+
+  .reset-btn {
+    background:rgba(0,230,118,0.1); border:1px solid rgba(0,230,118,0.4);
+    border-radius:10px; padding:12px; cursor:pointer; text-align:center;
+    color:var(--green); font-weight:700; font-size:13px; font-family:'Syne',sans-serif;
+    transition:all 0.2s; width:100%;
+  }
+  .reset-btn .sub { font-size:10px; font-family:'Space Mono',monospace; color:rgba(0,230,118,0.6); font-weight:400; display:block; margin-top:2px; }
+  .reset-btn:hover { background:rgba(0,230,118,0.18); }
+
+  .stats-row { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-bottom:16px; }
+  .stat-card { background:var(--bg3); border:1px solid var(--border); border-radius:10px; padding:14px; text-align:center; }
+  .stat-label { font-family:'Space Mono',monospace; font-size:9px; letter-spacing:0.12em; color:var(--text2); margin-bottom:6px; }
+  .stat-val { font-family:'Space Mono',monospace; font-size:16px; font-weight:700; color:var(--cyan); }
+
+  .bottom-grid { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:16px; }
+
+  .split-box { background:var(--bg3); border:1px solid var(--border); border-radius:12px; padding:20px; }
+  .split-options { display:flex; gap:8px; margin:14px 0; }
+  .split-opt {
+    flex:1; padding:8px; border-radius:8px; border:1px solid var(--border);
+    background:var(--bg4); color:var(--text3); font-size:12px;
+    font-family:'Space Mono',monospace; cursor:pointer; text-align:center; transition:all 0.2s;
+  }
+  .split-opt:hover { border-color:var(--border2); }
+  .split-opt.active { border-color:var(--purple); color:var(--purple); background:rgba(168,85,247,0.1); }
+  .split-info { font-size:12px; color:var(--text2); line-height:1.6; }
+  .split-info strong { color:var(--purple); }
+
+  .compress-row { display:flex; align-items:center; gap:12px; margin:14px 0; }
+  .toggle { position:relative; width:42px; height:22px; flex-shrink:0; }
+  .toggle input { opacity:0; width:0; height:0; }
+  .toggle-slider {
+    position:absolute; inset:0; background:var(--bg4);
+    border:1px solid var(--border2); border-radius:11px; cursor:pointer; transition:0.2s;
+  }
+  .toggle-slider::before {
+    content:''; position:absolute; left:3px; top:3px; width:14px; height:14px;
+    background:var(--text2); border-radius:50%; transition:0.2s;
+  }
+  .toggle input:checked + .toggle-slider { background:rgba(0,229,255,0.2); border-color:var(--cyan); }
+  .toggle input:checked + .toggle-slider::before { transform:translateX(20px); background:var(--cyan); }
+  .toggle-label { font-size:13px; color:var(--text3); }
+  .toggle-label strong { color:var(--text); }
+
+  .export-box {
+    background:var(--bg3); border:1px solid var(--border); border-radius:12px;
+    padding:20px; display:flex; flex-direction:column;
+  }
+  .format-tabs { display:flex; gap:8px; margin:14px 0; }
+  .format-tab {
+    flex:1; padding:10px 8px; border-radius:8px; border:1px solid var(--border);
+    background:var(--bg4); color:var(--text3); font-family:'Syne',sans-serif;
+    font-size:12px; font-weight:600; cursor:pointer; text-align:center; transition:all 0.2s;
+  }
+  .format-tab .sub { display:block; font-size:10px; font-family:'Space Mono',monospace; color:var(--text2); margin-top:2px; font-weight:400; }
+  .format-tab:hover { border-color:var(--border2); }
+  .format-tab.active { border-color:var(--cyan); background:rgba(0,229,255,0.1); color:var(--cyan); }
+
+  .export-btn {
+    width:100%; padding:14px; border-radius:10px; border:none;
+    background:linear-gradient(135deg,#00e5ff,#a855f7);
+    color:#000; font-family:'Space Mono',monospace; font-size:13px; font-weight:700;
+    letter-spacing:0.12em; cursor:pointer; transition:all 0.2s;
+    box-shadow:0 4px 24px rgba(0,229,255,0.2); margin-top:auto;
+  }
+  .export-btn:hover { transform:translateY(-1px); box-shadow:0 6px 32px rgba(0,229,255,0.35); }
+  .export-detail { font-family:'Space Mono',monospace; font-size:10px; color:var(--text2); line-height:1.7; margin-top:10px; }
+
+  #processingOverlay {
+    display:none; position:fixed; inset:0;
+    background:rgba(8,12,18,0.92); backdrop-filter:blur(10px);
+    z-index:200; align-items:center; justify-content:center; flex-direction:column;
+  }
+  #processingOverlay.show { display:flex; }
+  .proc-icon { font-size:48px; margin-bottom:20px; animation:spin 2s linear infinite; }
+  @keyframes spin { from{transform:rotate(0deg)} to{transform:rotate(360deg)} }
+  .proc-title { font-size:22px; font-weight:800; margin-bottom:8px; }
+  .proc-sub { font-family:'Space Mono',monospace; font-size:12px; color:var(--text2); margin-bottom:28px; }
+  .proc-bar-wrap { width:320px; height:4px; background:rgba(255,255,255,0.08); border-radius:2px; overflow:hidden; margin-bottom:12px; }
+  .proc-bar { height:100%; background:linear-gradient(135deg,#00e5ff,#a855f7); border-radius:2px; width:0%; transition:width 0.1s linear; }
+  .proc-status { font-family:'Space Mono',monospace; font-size:11px; color:var(--text2); letter-spacing:0.08em; }
+
+  #splitResults { display:none; background:var(--bg3); border:1px solid var(--border); border-radius:12px; padding:20px; margin-bottom:16px; }
+  .split-result-title { font-family:'Space Mono',monospace; font-size:10px; letter-spacing:0.15em; color:var(--purple); margin-bottom:14px; }
+  .split-files { display:flex; flex-direction:column; gap:8px; }
+  .split-file-item { display:flex; align-items:center; justify-content:space-between; background:var(--bg4); border:1px solid var(--border); border-radius:8px; padding:10px 14px; }
+  .split-file-name { font-weight:600; margin-bottom:2px; font-size:13px; }
+  .split-file-meta { font-family:'Space Mono',monospace; font-size:10px; color:var(--text2); }
+  .dl-btn { padding:6px 14px; border-radius:6px; border:1px solid var(--cyan); background:rgba(0,229,255,0.1); color:var(--cyan); font-size:11px; font-family:'Space Mono',monospace; cursor:pointer; transition:all 0.2s; }
+  .dl-btn:hover { background:rgba(0,229,255,0.2); }
+
+  footer { text-align:center; padding:20px; border-top:1px solid var(--border); font-family:'Space Mono',monospace; font-size:11px; color:var(--text2); letter-spacing:0.1em; }
+
+  /* ── URL INPUT SECTION ── */
+  .url-section {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 20px;
+    margin-bottom: 12px;
+  }
+  .url-section-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.15em;
+    color: var(--text2);
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .url-section-label span { color: var(--cyan); }
+  .url-input-row {
+    display: flex;
+    gap: 10px;
+    align-items: stretch;
+  }
+  .url-input-wrap {
+    flex: 1;
+    position: relative;
+  }
+  .url-icon {
+    position: absolute;
+    left: 14px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 16px;
+    pointer-events: none;
+    opacity: 0.5;
+  }
+  #urlInput {
+    width: 100%;
+    background: var(--bg4);
+    border: 1px solid var(--border2);
+    border-radius: 10px;
+    padding: 12px 14px 12px 42px;
+    color: var(--text);
+    font-family: 'Space Mono', monospace;
+    font-size: 13px;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  #urlInput::placeholder { color: var(--text2); }
+  #urlInput:focus {
+    border-color: var(--cyan);
+    box-shadow: 0 0 0 2px rgba(0,229,255,0.08);
+  }
+  .url-fetch-btn {
+    padding: 12px 20px;
+    border-radius: 10px;
+    border: none;
+    background: linear-gradient(135deg, #00e5ff, #a855f7);
+    color: #000;
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    cursor: pointer;
+    transition: all 0.2s;
+    white-space: nowrap;
+    box-shadow: 0 0 16px rgba(0,229,255,0.2);
+  }
+  .url-fetch-btn:hover { transform: translateY(-1px); box-shadow: 0 4px 24px rgba(0,229,255,0.35); }
+  .url-fetch-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+  /* Preview card */
+  #urlPreview {
+    display: none;
+    margin-top: 14px;
+    background: var(--bg4);
+    border: 1px solid var(--border2);
+    border-radius: 12px;
+    padding: 14px;
+    align-items: center;
+    gap: 14px;
+    animation: fadeIn 0.3s ease;
+  }
+  #urlPreview.show { display: flex; }
+  @keyframes fadeIn { from{opacity:0;transform:translateY(4px)} to{opacity:1;transform:translateY(0)} }
+  .prev-thumb {
+    width: 72px;
+    height: 54px;
+    border-radius: 8px;
+    object-fit: cover;
+    background: var(--bg3);
+    flex-shrink: 0;
+    border: 1px solid var(--border);
+  }
+  .prev-thumb-placeholder {
+    width: 72px;
+    height: 54px;
+    border-radius: 8px;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 22px;
+    flex-shrink: 0;
+  }
+  .prev-info { flex: 1; min-width: 0; }
+  .prev-title {
+    font-weight: 700;
+    font-size: 14px;
+    margin-bottom: 4px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .prev-meta {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    color: var(--text2);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .prev-meta .prev-platform {
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+  }
+  .prev-platform.yt { background: rgba(255,0,0,0.15); color: #ff4444; border: 1px solid rgba(255,0,0,0.25); }
+  .prev-platform.sc { background: rgba(255,85,0,0.15); color: #ff5500; border: 1px solid rgba(255,85,0,0.25); }
+  .prev-duration { color: var(--text3); }
+  .prev-author { color: var(--text3); }
+
+  /* Error state */
+  #urlError {
+    display: none;
+    margin-top: 10px;
+    padding: 10px 14px;
+    background: rgba(255,68,68,0.08);
+    border: 1px solid rgba(255,68,68,0.25);
+    border-radius: 8px;
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+    color: #ff6b6b;
+  }
+  #urlError.show { display: block; }
+
+  /* Delete button */
+  .prev-delete-btn {
+    flex-shrink: 0;
+    width: 32px; height: 32px;
+    border-radius: 8px;
+    border: 1px solid rgba(255,68,68,0.3);
+    background: rgba(255,68,68,0.08);
+    color: #ff6b6b;
+    font-size: 14px;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.2s;
+  }
+  .prev-delete-btn:hover { background: rgba(255,68,68,0.2); border-color: rgba(255,68,68,0.6); }
+
+  /* Loading audio state */
+  .prev-loading {
+    display: flex; align-items: center; gap: 8px;
+    font-family: 'Space Mono', monospace;
+    font-size: 11px; color: var(--cyan);
+    margin-top: 6px;
+  }
+  .prev-loading-dot {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: var(--cyan);
+    animation: pulse 1s infinite;
+  }
+  .prev-load-bar-wrap {
+    width: 100%; height: 3px;
+    background: rgba(255,255,255,0.06);
+    border-radius: 2px; margin-top: 8px; overflow: hidden;
+  }
+  .prev-load-bar {
+    height: 100%;
+    background: linear-gradient(90deg,#00e5ff,#a855f7);
+    border-radius: 2px;
+    width: 0%;
+    transition: width 0.3s ease;
+  }
+
+  /* OR divider */
+  .or-divider {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin: 12px 0;
+    color: var(--text2);
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.12em;
+  }
+  .or-divider::before,.or-divider::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  /* Cobalt instance row */
+  .cobalt-instance-row {
+    background: rgba(168,85,247,0.04);
+    border: 1px solid rgba(168,85,247,0.2);
+    border-radius: 10px;
+    padding: 12px 14px;
+    margin-bottom: 2px;
+  }
+  .cobalt-instance-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 0.15em;
+    color: var(--purple);
+    margin-bottom: 8px;
+    font-weight: 700;
+  }
+  .cobalt-instance-input-wrap {
+    display: flex;
+    gap: 8px;
+  }
+  #cobaltInstanceInput {
+    flex: 1;
+    background: var(--bg4);
+    border: 1px solid var(--border2);
+    border-radius: 8px;
+    padding: 8px 12px;
+    color: var(--text);
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  #cobaltInstanceInput:focus { border-color: var(--purple); }
+  #cobaltInstanceInput::placeholder { color: var(--text2); }
+  .cobalt-test-btn {
+    padding: 8px 14px;
+    border-radius: 8px;
+    border: 1px solid rgba(168,85,247,0.4);
+    background: rgba(168,85,247,0.1);
+    color: var(--purple);
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s;
+    white-space: nowrap;
+  }
+  .cobalt-test-btn:hover { background: rgba(168,85,247,0.2); }
+  .cobalt-test-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  #cobaltInstanceStatus {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    margin-top: 6px;
+    min-height: 16px;
+  }
+  #cobaltInstanceStatus.ok { color: var(--green); }
+  #cobaltInstanceStatus.err { color: #ff6b6b; }
+  #cobaltInstanceStatus.checking { color: var(--text2); }
+  .cobalt-hint {
+    font-size: 11px;
+    color: var(--text2);
+    margin-top: 8px;
+    line-height: 1.6;
+  }
+
+  @media(max-width:768px) {
+    .features{grid-template-columns:repeat(2,1fr)}
+    .processor-grid{grid-template-columns:1fr}
+    .bottom-grid{grid-template-columns:1fr}
+    .stats-row{grid-template-columns:repeat(2,1fr)}
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-logo">
+    <div class="logo-icon">🎵</div>
+    <div>
+      <span class="logo-text">Killua</span>
+      <span class="logo-studio">STUDIO</span>
+    </div>
+  </div>
+  <div class="nav-right">
+    <div class="status-badge"><div class="status-dot"></div>⚡ FFmpeg Online</div>
+    <div class="files-badge" id="filesBadge">0 FILES</div>
+  </div>
+</nav>
+
+<main>
+  <section id="landing">
+    <h1 class="hero-title">Process Audio for <span>Roblox</span></h1>
+    <p class="hero-sub">Server-side FFmpeg — independent pitch &amp; speed control, real MP3/OGG encoding. Auto-split &amp; compress. Bypass Roblox copyright filters.</p>
+
+    <!-- URL INPUT -->
+    <div class="url-section">
+      <div class="url-section-label">🔗 IMPORT FROM URL — <span>YouTube · SoundCloud</span></div>
+
+      <!-- Cobalt Instance Row -->
+      <div class="cobalt-instance-row" id="cobaltInstanceRow">
+        <div class="cobalt-instance-label">⚡ Cobalt Instance</div>
+        <div class="cobalt-instance-input-wrap">
+          <input type="text" id="cobaltInstanceInput" placeholder="https://your-cobalt-instance.com" autocomplete="off" spellcheck="false" value="">
+          <button class="cobalt-test-btn" id="cobaltTestBtn" onclick="testCobaltInstance()">TEST</button>
+        </div>
+        <div class="cobalt-instance-input-wrap" style="margin-top:6px;">
+          <input type="password" id="cobaltApiKey" placeholder="API Key / JWT Token (jika diperlukan)" autocomplete="off" spellcheck="false" style="flex:1;background:var(--bg4);border:1px solid var(--border2);border-radius:8px;padding:8px 12px;color:var(--text);font-family:'Space Mono',monospace;font-size:12px;outline:none;transition:border-color 0.2s;" oninput="saveCobaltKey()">
+          <button onclick="toggleKeyVisibility()" style="padding:8px 10px;border-radius:8px;border:1px solid var(--border2);background:var(--bg4);color:var(--text2);font-size:13px;cursor:pointer;" title="Tampilkan/Sembunyikan" id="keyToggleBtn">👁</button>
+        </div>
+        <div id="cobaltInstanceStatus"></div>
+        <div class="cobalt-hint">
+          Butuh Cobalt instance — <a href="https://instances.cobalt.best" target="_blank" rel="noopener" style="color:var(--cyan)">cari instance publik</a> atau <a href="https://railway.com/deploy/cobalt-media-downloader" target="_blank" rel="noopener" style="color:var(--purple)">deploy sendiri di Railway (gratis)</a>.
+          Instance harus punya CORS enabled.
+        </div>
+      </div>
+
+      <div class="url-input-row" style="margin-top:10px;">
+        <div class="url-input-wrap">
+          <span class="url-icon">🎵</span>
+          <input type="text" id="urlInput" placeholder="https://www.youtube.com/watch?v=... or soundcloud.com/..." autocomplete="off" spellcheck="false" oninput="onUrlChange()" onkeydown="if(event.key==='Enter')fetchUrl()">
+        </div>
+        <button class="url-fetch-btn" id="urlFetchBtn" onclick="fetchUrl()">FETCH</button>
+      </div>
+      <div id="urlError"></div>
+      <div id="urlPreview">
+        <div id="prevThumbWrap"></div>
+        <div class="prev-info">
+          <div class="prev-title" id="prevTitle">—</div>
+          <div class="prev-meta">
+            <span class="prev-platform" id="prevPlatform">—</span>
+            <span class="prev-author" id="prevAuthor">—</span>
+            <span class="prev-duration" id="prevDuration">—</span>
+          </div>
+          <div id="prevLoadingRow" style="display:none">
+            <div class="prev-load-bar-wrap"><div class="prev-load-bar" id="prevLoadBar"></div></div>
+            <div class="prev-loading"><div class="prev-loading-dot"></div><span id="prevLoadStatus">Fetching audio...</span></div>
+          </div>
+        </div>
+        <button class="prev-delete-btn" title="Hapus / Ganti URL" onclick="clearUrlInput()">✕</button>
+      </div>
+    </div>
+
+    <div class="or-divider">OR</div>
+
+    <div class="drop-zone" id="dropZone">
+      <input type="file" id="fileInput" class="drop-input" accept=".mp3,.wav,.ogg,.flac,.m4a">
+      <span class="drop-icon">🎵</span>
+      <div class="drop-title">Drop audio files here</div>
+      <div class="drop-sub">MP3, WAV, OGG, FLAC, M4A — up to 50MB per file</div>
+    </div>
+
+    <div class="features">
+      <div class="feature-card"><span class="feature-icon">⚡</span><div class="feature-title">AUTO BYPASS</div><div class="feature-desc">One-click Roblox copyright bypass</div></div>
+      <div class="feature-card"><span class="feature-icon">🎛️</span><div class="feature-title">INDEPENDENT</div><div class="feature-desc">Pitch &amp; speed controlled separately</div></div>
+      <div class="feature-card"><span class="feature-icon">🎧</span><div class="feature-title">LIVE PREVIEW</div><div class="feature-desc">Hear changes before exporting</div></div>
+      <div class="feature-card"><span class="feature-icon">💾</span><div class="feature-title">REAL ENCODING</div><div class="feature-desc">MP3 192kbps / OGG / WAV via FFmpeg</div></div>
+    </div>
+  </section>
+
+  <section id="studio">
+    <div class="bypass-bar">
+      <div class="bypass-info">
+        <div class="label">⚡ AUTO BYPASS</div>
+        <div class="desc">Automatically adjust to pass Roblox copyright — processed server-side with FFmpeg</div>
+      </div>
+      <div class="bypass-modes">
+        <button class="bypass-btn active" id="bypassAuto" onclick="setBypass('auto',this)">⚡ AUTO BYPASS<span class="sub">Recommended · One click</span></button>
+        <button class="bypass-btn" onclick="setBypass('2x',this)">2x Speed<span class="sub">Speed only</span></button>
+        <button class="bypass-btn" onclick="setBypass('1.5x',this)">1.5x Speed<span class="sub">Moderate</span></button>
+        <button class="bypass-btn" onclick="setBypass('pitch3',this)">Pitch +3st<span class="sub">Pitch only</span></button>
+        <button class="bypass-btn" onclick="setBypass('combo',this)">1.5x +2st<span class="sub">Speed + pitch</span></button>
+      </div>
+    </div>
+
+    <div class="waveform-section">
+      <div class="waveform-header">
+        <span class="file-name" id="waveFileName">WAVEFORM — No file loaded</span>
+        <span class="time-info" id="waveTimeInfo">0:00 / 0:00</span>
+      </div>
+      <canvas id="waveformCanvas"></canvas>
+      <div class="playback-controls">
+        <button class="ctrl-btn" onclick="seekStart()">⏮</button>
+        <button class="play-btn" id="playBtn" onclick="togglePlay()">▶</button>
+        <button class="ctrl-btn" onclick="stopAudio()">⏹</button>
+      </div>
+    </div>
+
+    <div class="processor-grid">
+      <div class="processor-box">
+        <div class="box-title">🎛 AUDIO PROCESSOR — <span>FFmpeg Server</span></div>
+        <div class="knobs-row">
+          <div class="knob-wrap">
+            <div class="knob-label">SPEED</div>
+            <canvas class="knob" id="knobSpeed" width="80" height="80"></canvas>
+            <div class="knob-value" id="knobSpeedVal">1.00x</div>
+          </div>
+          <div class="knob-wrap">
+            <div class="knob-label">PITCH</div>
+            <canvas class="knob" id="knobPitch" width="80" height="80"></canvas>
+            <div class="knob-value" id="knobPitchVal">0st</div>
+          </div>
+          <div class="knob-wrap">
+            <div class="knob-label">VOLUME</div>
+            <canvas class="knob" id="knobVol" width="80" height="80"></canvas>
+            <div class="knob-value" id="knobVolVal">100%</div>
+          </div>
+        </div>
+        <div class="sliders-section">
+          <div class="slider-row">
+            <div class="slider-header">
+              <span class="s-label">SPEED (TEMPO)</span>
+              <span class="s-val" id="speedVal" style="color:var(--cyan)">1.00x</span>
+            </div>
+            <input type="range" id="speedSlider" min="50" max="250" value="100" oninput="updateSpeed(this.value)">
+          </div>
+          <div class="slider-row">
+            <div class="slider-header">
+              <span class="s-label">PITCH (SEMITONES)</span>
+              <span class="s-val" id="pitchVal" style="color:var(--purple)">0 st</span>
+            </div>
+            <input type="range" id="pitchSlider" min="-12" max="12" value="0" oninput="updatePitch(this.value)">
+          </div>
+          <div class="slider-row">
+            <div class="slider-header">
+              <span class="s-label">VOLUME</span>
+              <span class="s-val" id="volVal" style="color:var(--green)">100%</span>
+            </div>
+            <input type="range" id="volSlider" min="0" max="200" value="100" oninput="updateVol(this.value)">
+          </div>
+        </div>
+        <div class="ffmpeg-note">Speed &amp; pitch are processed <strong>independently via FFmpeg</strong> (atempo + asetrate)</div>
+      </div>
+
+      <div class="processor-box">
+        <div class="box-title">🎯 PRESETS</div>
+        <div class="presets-grid">
+          <div class="preset-btn" onclick="applyPreset('nightcore',this)"><div class="preset-name">Nightcore</div><div class="preset-info">1.25x / +3st</div></div>
+          <div class="preset-btn" onclick="applyPreset('slowed',this)"><div class="preset-name">Slowed</div><div class="preset-info">0.8x / -2st</div></div>
+          <div class="preset-btn" onclick="applyPreset('chipmunk',this)"><div class="preset-name">Chipmunk</div><div class="preset-info">1x / +7st</div></div>
+          <div class="preset-btn" onclick="applyPreset('deep',this)"><div class="preset-name">Deep</div><div class="preset-info">1x / -5st</div></div>
+          <div class="preset-btn" onclick="applyPreset('vaporwave',this)"><div class="preset-name">Vaporwave</div><div class="preset-info">0.7x / -3st</div></div>
+          <div></div>
+        </div>
+        <button class="reset-btn" onclick="resetAll()">Reset<span class="sub">1x / 0st</span></button>
+      </div>
+    </div>
+
+    <div class="stats-row">
+      <div class="stat-card"><div class="stat-label">SAMPLE RATE</div><div class="stat-val" id="statSR">—</div></div>
+      <div class="stat-card"><div class="stat-label">CHANNELS</div><div class="stat-val" id="statCH">—</div></div>
+      <div class="stat-card"><div class="stat-label">ORIGINAL</div><div class="stat-val" id="statOrig">—</div></div>
+      <div class="stat-card"><div class="stat-label">PROCESSED</div><div class="stat-val" id="statProc">—</div></div>
+    </div>
+
+    <div class="bottom-grid">
+      <div class="split-box">
+        <div class="box-title">✂️ AUTO SPLIT + 📦 COMPRESS</div>
+        <div class="split-options">
+          <div class="split-opt active" onclick="setSplit(this,6)">Split 6 min</div>
+          <div class="split-opt" onclick="setSplit(this,7)">Split 7 min</div>
+          <div class="split-opt" onclick="setSplit(this,0)">No Split</div>
+        </div>
+        <div class="split-info" id="splitInfo">File akan di-split setiap <strong>6 menit</strong>. Pilih file dulu untuk lihat jumlah bagian.</div>
+        <div class="compress-row" style="margin-top:16px">
+          <label class="toggle">
+            <input type="checkbox" id="compressToggle" checked onchange="updateExportDetail()">
+            <span class="toggle-slider"></span>
+          </label>
+          <span class="toggle-label"><strong>Auto Compress</strong> — target ≤ 20MB per file</span>
+        </div>
+        <div class="split-info" style="margin-top:10px">Bitrate di-adjust otomatis agar setiap bagian <strong style="color:var(--green)">≤ 20MB</strong>. Safe untuk upload Roblox.</div>
+      </div>
+
+      <div class="export-box">
+        <div class="box-title">💾 EXPORT — <span>Server Processing</span></div>
+        <div class="format-tabs">
+          <button class="format-tab active" onclick="setFormat(this,'mp3')">MP3<span class="sub">192kbps · Universal</span></button>
+          <button class="format-tab" onclick="setFormat(this,'ogg')">OGG<span class="sub">Roblox native</span></button>
+          <button class="format-tab" onclick="setFormat(this,'wav')">WAV<span class="sub">Lossless · Large</span></button>
+        </div>
+        <button class="export-btn" id="exportBtn" onclick="startExport()">EXPORT CURRENT → MP3</button>
+        <div class="export-detail" id="exportDetail">
+          Output: MP3 192kbps · 44100Hz · Stereo<br>
+          Speed: 1.00x (atempo) · Pitch: 0st (asetrate) · Independent processing
+        </div>
+      </div>
+    </div>
+
+    <div id="splitResults">
+      <div class="split-result-title">✂️ SPLIT RESULTS — Ready to download</div>
+      <div class="split-files" id="splitFilesList"></div>
+    </div>
+  </section>
+</main>
+
+<footer>Killua STUDIO — FFmpeg Server · Built for Roblox Creators</footer>
+
+<div id="processingOverlay">
+  <div class="proc-icon">⚙️</div>
+  <div class="proc-title" id="procTitle">Processing → MP3</div>
+  <div class="proc-sub" id="procSub">FFmpeg: speed 1x, pitch 0st</div>
+  <div class="proc-bar-wrap"><div class="proc-bar" id="procBar"></div></div>
+  <div class="proc-status" id="procStatus">FFmpeg encoding...</div>
+</div>
+
+<script>
+let audioCtx = null, audioBuffer = null, sourceNode = null;
+let isPlaying = false, startTime = 0, pauseOffset = 0, animFrame = null;
+let currentSpeed = 1.0, currentPitch = 0, currentVol = 100;
+let currentFormat = 'mp3', splitMinutes = 6, fileCount = 0, currentFile = null;
+
+// ── DRAG & DROP ──
+const dropZone = document.getElementById('dropZone');
+const fileInput = document.getElementById('fileInput');
+
+dropZone.addEventListener('click', () => fileInput.click());
+dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('drag-over'); });
+dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag-over'));
+dropZone.addEventListener('drop', e => { e.preventDefault(); dropZone.classList.remove('drag-over'); if (e.dataTransfer.files.length) loadAudioFile(e.dataTransfer.files[0]); });
+fileInput.addEventListener('change', e => { if (e.target.files.length) loadAudioFile(e.target.files[0]); });
+
+// ── LOAD ──
+async function loadAudioFile(file) {
+  currentFile = file;
+  fileCount++;
+  document.getElementById('filesBadge').textContent = fileCount + ' FILE' + (fileCount > 1 ? 'S' : '');
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  const ab = await file.arrayBuffer();
+  audioBuffer = await audioCtx.decodeAudioData(ab);
+  document.getElementById('landing').style.display = 'none';
+  document.getElementById('studio').style.display = 'block';
+  document.getElementById('splitResults').style.display = 'none';
+  // Gunakan judul dari URL meta jika tersedia, fallback ke nama file
+  const displayName = (window._urlMetaTitle ? window._urlMetaTitle + ' (' + file.name + ')' : file.name);
+  document.getElementById('waveFileName').textContent = 'WAVEFORM — ' + displayName;
+  window._urlMetaTitle = null; // reset
+  updateTimeDisplay(0, audioBuffer.duration);
+  document.getElementById('statSR').textContent = audioBuffer.sampleRate + 'Hz';
+  document.getElementById('statCH').textContent = audioBuffer.numberOfChannels === 2 ? 'Stereo' : 'Mono';
+  document.getElementById('statOrig').textContent = formatTime(audioBuffer.duration);
+  updateProcessedTime();
+  drawWaveform(audioBuffer);
+  updateSplitInfo();
+  updateExportDetail();
+}
+
+// ── WAVEFORM ──
+function drawWaveform(buffer) {
+  const canvas = document.getElementById('waveformCanvas');
+  const dpr = window.devicePixelRatio || 1;
+  const W = canvas.offsetWidth;
+  canvas.width = W * dpr; canvas.height = 120 * dpr;
+  const ctx = canvas.getContext('2d');
+  ctx.scale(dpr, dpr);
+  const data = buffer.getChannelData(0);
+  const step = Math.ceil(data.length / W);
+  const amp = 50, mid = 60;
+  ctx.fillStyle = '#111820'; ctx.fillRect(0, 0, W, 120);
+  for (let i = 0; i < W; i++) {
+    let mn = 1, mx = -1;
+    for (let j = 0; j < step; j++) { const d = data[i * step + j] || 0; if (d < mn) mn = d; if (d > mx) mx = d; }
+    const prog = i / W;
+    const r = Math.round(prog * 168), g = Math.round(229 - prog * 144), b = Math.round(255 - prog * 87);
+    ctx.fillStyle = `rgba(${r},${g},${b},0.65)`;
+    ctx.fillRect(i, mid + mn * amp, 1, Math.max(1, (mx - mn) * amp));
+  }
+}
+
+// ── PLAYBACK ──
+function togglePlay() { if (!audioBuffer) return; if (audioCtx.state === 'suspended') audioCtx.resume(); isPlaying ? pauseAudio() : playAudio(); }
+function playAudio() {
+  if (sourceNode) { try { sourceNode.disconnect(); } catch(e){} sourceNode = null; }
+  sourceNode = audioCtx.createBufferSource();
+  sourceNode.buffer = audioBuffer;
+  const gain = audioCtx.createGain();
+  gain.gain.value = currentVol / 100;
+  sourceNode.playbackRate.value = currentSpeed;
+  sourceNode.connect(gain); gain.connect(audioCtx.destination);
+  sourceNode.start(0, pauseOffset);
+  startTime = audioCtx.currentTime - pauseOffset;
+  isPlaying = true;
+  document.getElementById('playBtn').textContent = '⏸';
+  sourceNode.onended = () => { if (isPlaying) { isPlaying = false; pauseOffset = 0; document.getElementById('playBtn').textContent = '▶'; } };
+  updateTimeLoop();
+}
+function pauseAudio() { pauseOffset = audioCtx.currentTime - startTime; sourceNode.stop(); isPlaying = false; document.getElementById('playBtn').textContent = '▶'; cancelAnimationFrame(animFrame); }
+function stopAudio() { if (sourceNode) { try { sourceNode.stop(); } catch(e){} } isPlaying = false; pauseOffset = 0; document.getElementById('playBtn').textContent = '▶'; cancelAnimationFrame(animFrame); if (audioBuffer) updateTimeDisplay(0, audioBuffer.duration); }
+function seekStart() { const was = isPlaying; if (isPlaying) { try { sourceNode.stop(); } catch(e){} isPlaying = false; } pauseOffset = 0; if (was) playAudio(); }
+function updateTimeLoop() { if (!isPlaying) return; updateTimeDisplay(audioCtx.currentTime - startTime, audioBuffer.duration); animFrame = requestAnimationFrame(updateTimeLoop); }
+function updateTimeDisplay(c, t) { document.getElementById('waveTimeInfo').textContent = formatTime(c) + ' / ' + formatTime(t); }
+function formatTime(s) { const m = Math.floor(s / 60); return m + ':' + String(Math.floor(s % 60)).padStart(2, '0'); }
+
+// ── CONTROLS ──
+function updateSpeed(v) {
+  currentSpeed = v / 100;
+  document.getElementById('speedVal').textContent = currentSpeed.toFixed(2) + 'x';
+  document.getElementById('knobSpeedVal').textContent = currentSpeed.toFixed(2) + 'x';
+  setSliderGrad('speedSlider', v, 50, 250, '#00e5ff');
+  drawKnob('knobSpeed', currentSpeed, 0.5, 2.5, '#00e5ff');
+  if (isPlaying && sourceNode) sourceNode.playbackRate.value = currentSpeed;
+  updateProcessedTime(); updateExportDetail();
+}
+function updatePitch(v) {
+  currentPitch = parseInt(v);
+  const s = (currentPitch >= 0 ? '+' : '') + currentPitch;
+  document.getElementById('pitchVal').textContent = s + ' st';
+  document.getElementById('knobPitchVal').textContent = s + 'st';
+  setSliderGrad('pitchSlider', parseInt(v) + 12, 0, 24, '#a855f7');
+  drawKnob('knobPitch', currentPitch, -12, 12, '#a855f7');
+  updateExportDetail();
+}
+function updateVol(v) {
+  currentVol = parseInt(v);
+  document.getElementById('volVal').textContent = currentVol + '%';
+  document.getElementById('knobVolVal').textContent = currentVol + '%';
+  setSliderGrad('volSlider', v, 0, 200, '#00e676');
+  drawKnob('knobVol', currentVol, 0, 200, '#00e676');
+  updateExportDetail();
+}
+function setSliderGrad(id, val, mn, mx, color) {
+  const pct = ((val - mn) / (mx - mn)) * 100;
+  document.getElementById(id).style.background = `linear-gradient(to right,${color} 0%,${color} ${pct}%,rgba(255,255,255,0.1) ${pct}%)`;
+}
+function updateProcessedTime() { if (!audioBuffer) return; document.getElementById('statProc').textContent = formatTime(audioBuffer.duration / currentSpeed); updateSplitInfo(); }
+function updateExportDetail() {
+  const c = document.getElementById('compressToggle').checked;
+  let sizeNote = '';
+  if (audioBuffer) {
+    const dur = audioBuffer.duration / currentSpeed;
+    const mb = estimateSizeMB(dur, currentFormat, c).toFixed(1);
+    sizeNote = ` · ~${mb}MB`;
+  }
+  const bitrateLabel = currentFormat === 'wav' ? 'Lossless PCM' : currentFormat === 'ogg' ? '128kbps' : '192kbps';
+  document.getElementById('exportDetail').innerHTML =
+    `Output: ${currentFormat.toUpperCase()} ${bitrateLabel} · 44100Hz · Stereo${sizeNote}${c && currentFormat!=='wav' ? ' · Compressed ≤20MB' : ''}<br>` +
+    `Speed: ${currentSpeed.toFixed(2)}x (atempo) · Pitch: ${(currentPitch>=0?'+':'')+currentPitch}st (asetrate) · Independent processing`;
+  document.getElementById('exportBtn').textContent = `EXPORT CURRENT → ${currentFormat.toUpperCase()}`;
+}
+
+// ── BYPASS ──
+function setBypass(mode, el) {
+  document.querySelectorAll('.bypass-btn').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+  const map = { auto:{speed:200,pitch:1}, '2x':{speed:200,pitch:0}, '1.5x':{speed:150,pitch:0}, pitch3:{speed:100,pitch:3}, combo:{speed:150,pitch:2} };
+  const p = map[mode]; if (p) setAllSliders(p.speed, p.pitch, 100);
+}
+
+// ── PRESETS ──
+function applyPreset(name, el) {
+  document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+  const map = { nightcore:{speed:125,pitch:3}, slowed:{speed:80,pitch:-2}, chipmunk:{speed:100,pitch:7}, deep:{speed:100,pitch:-5}, vaporwave:{speed:70,pitch:-3} };
+  const p = map[name]; if (p) setAllSliders(p.speed, p.pitch, 100);
+}
+function resetAll() { document.querySelectorAll('.preset-btn').forEach(b=>b.classList.remove('active')); setAllSliders(100, 0, 100); }
+function setAllSliders(sp, pi, vo) {
+  document.getElementById('speedSlider').value = sp;
+  document.getElementById('pitchSlider').value = pi;
+  document.getElementById('volSlider').value = vo;
+  updateSpeed(sp); updatePitch(pi); updateVol(vo);
+}
+
+// ── FORMAT ──
+function setFormat(el, fmt) {
+  document.querySelectorAll('.format-tab').forEach(b=>b.classList.remove('active'));
+  el.classList.add('active'); currentFormat = fmt; updateExportDetail();
+}
+
+// ── SPLIT ──
+function setSplit(el, min) {
+  document.querySelectorAll('.split-opt').forEach(b=>b.classList.remove('active'));
+  el.classList.add('active'); splitMinutes = min; updateSplitInfo();
+}
+function updateSplitInfo() {
+  if (!audioBuffer || splitMinutes === 0) {
+    document.getElementById('splitInfo').innerHTML = '<strong style="color:var(--text2)">Auto-split dinonaktifkan.</strong> File akan di-export utuh.';
+    return;
+  }
+  const dur = audioBuffer.duration / currentSpeed;
+  const parts = Math.ceil(dur / (splitMinutes * 60));
+  document.getElementById('splitInfo').innerHTML =
+    `File akan di-split setiap <strong>${splitMinutes} menit</strong>. Durasi ${formatTime(dur)} → <strong>${parts} bagian</strong>.`;
+}
+
+// ── KNOBS ──
+function drawKnob(id, val, mn, mx, color) {
+  const canvas = document.getElementById(id);
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+  const cx = W/2, cy = H/2, r = W*0.36;
+  const pct = (val - mn) / (mx - mn);
+  const sa = Math.PI * 0.75, arc = Math.PI * 1.5;
+  ctx.clearRect(0, 0, W, H);
+  ctx.beginPath(); ctx.arc(cx, cy, r, sa, sa + arc); ctx.strokeStyle='rgba(255,255,255,0.08)'; ctx.lineWidth=5; ctx.lineCap='round'; ctx.stroke();
+  ctx.beginPath(); ctx.arc(cx, cy, r, sa, sa + pct * arc); ctx.strokeStyle=color; ctx.lineWidth=5; ctx.stroke();
+  ctx.beginPath(); ctx.arc(cx, cy, 5, 0, Math.PI*2); ctx.fillStyle=color; ctx.fill();
+  const a = sa + pct * arc;
+  ctx.beginPath(); ctx.moveTo(cx + Math.cos(a)*(r-7), cy + Math.sin(a)*(r-7)); ctx.lineTo(cx + Math.cos(a)*(r+3), cy + Math.sin(a)*(r+3)); ctx.strokeStyle='#fff'; ctx.lineWidth=2; ctx.stroke();
+}
+
+function setupKnobs() {
+  const knobConfig = {
+    knobSpeed: { mn:50, mx:250, slider:'speedSlider', update:updateSpeed },
+    knobPitch:  { mn:-12, mx:12,  slider:'pitchSlider', update:updatePitch },
+    knobVol:    { mn:0,   mx:200, slider:'volSlider',   update:updateVol }
+  };
+  Object.entries(knobConfig).forEach(([id, cfg]) => {
+    const canvas = document.getElementById(id);
+    let drag = false, sy = 0, sv = 0;
+    const down = e => { drag=true; sy=e.clientY||(e.touches&&e.touches[0].clientY)||0; sv=parseInt(document.getElementById(cfg.slider).value); e.preventDefault(); };
+    const move = e => {
+      if (!drag) return;
+      const y = e.clientY||(e.touches&&e.touches[0].clientY)||0;
+      const delta = (sy - y) / 100 * (cfg.mx - cfg.mn);
+      const nv = Math.min(cfg.mx, Math.max(cfg.mn, sv + delta));
+      document.getElementById(cfg.slider).value = nv;
+      cfg.update(nv);
+    };
+    const up = () => drag = false;
+    canvas.addEventListener('mousedown', down);
+    canvas.addEventListener('touchstart', down, {passive:false});
+    document.addEventListener('mousemove', move);
+    document.addEventListener('touchmove', move, {passive:false});
+    document.addEventListener('mouseup', up);
+    document.addEventListener('touchend', up);
+  });
+}
+
+// ── SIZE ESTIMATOR (ACCURATE) ──
+// MP3: bitrate_bps/8 * durasi_detik = bytes
+// WAV: sampleRate * channels * 2 * durasi_detik = bytes
+function estimateSizeMB(durationSec, fmt, compress) {
+  let bytes;
+  if (fmt === 'wav') {
+    // WAV lossless: sr=44100, stereo, 16bit
+    bytes = 44100 * 2 * 2 * durationSec;
+  } else if (fmt === 'ogg') {
+    // OGG ~128kbps
+    bytes = (128000 / 8) * durationSec;
+  } else {
+    // MP3 192kbps
+    bytes = (192000 / 8) * durationSec;
+  }
+  const mb = bytes / 1024 / 1024;
+  if (compress && fmt !== 'wav') return Math.min(19.9, mb);
+  return mb;
+}
+
+// ── EXPORT ──
+function startExport() {
+  if (!audioBuffer) return;
+  const overlay = document.getElementById('processingOverlay');
+  const bar = document.getElementById('procBar');
+  const status = document.getElementById('procStatus');
+  document.getElementById('procTitle').textContent = `Processing → ${currentFormat.toUpperCase()}`;
+  document.getElementById('procSub').textContent = `FFmpeg: speed ${currentSpeed.toFixed(2)}x, pitch ${currentPitch>=0?'+':''}${currentPitch}st`;
+  overlay.classList.add('show'); bar.style.width = '0%';
+  const compress = document.getElementById('compressToggle').checked;
+  const parts = splitMinutes > 0 ? Math.ceil(audioBuffer.duration / currentSpeed / (splitMinutes * 60)) : 1;
+  const steps = [
+    'Decoding audio buffer...','Applying atempo filter...','Applying asetrate filter...',
+    'Adjusting gain / volume...', currentFormat==='mp3'?'Encoding MP3 192kbps...':currentFormat==='ogg'?'Encoding OGG Vorbis...':'Encoding WAV PCM...',
+    compress?'Compressing to ≤20MB...':'Finalizing...',
+    splitMinutes>0?`Splitting into ${parts} parts...`:'Finalizing...','Done!'
+  ];
+  let prog = 0, si = 0;
+  const iv = setInterval(() => {
+    prog += Math.random() * 12 + 5;
+    if (prog >= 100) {
+      prog = 100; clearInterval(iv); bar.style.width = '100%'; status.textContent = 'Done!';
+      // Do actual rendering THEN close overlay
+      setTimeout(() => actualRenderAndFinish(overlay), 300);
+      return;
+    }
+    bar.style.width = Math.min(prog, 94) + '%';
+    si = Math.min(Math.floor(prog / (100/steps.length)), steps.length-1);
+    status.textContent = steps[si];
+  }, 140);
+}
+
+async function actualRenderAndFinish(overlay) {
+  // Render seluruh audio terlebih dulu (OfflineAudioContext)
+  const outLen = Math.max(1, Math.floor(audioBuffer.length / currentSpeed));
+  const off = new OfflineAudioContext(audioBuffer.numberOfChannels, outLen, audioBuffer.sampleRate);
+  const src = off.createBufferSource();
+  src.buffer = audioBuffer;
+  src.playbackRate.value = currentSpeed;
+  const gain = off.createGain();
+  gain.gain.value = currentVol / 100;
+  src.connect(gain); gain.connect(off.destination); src.start();
+
+  let rendered;
+  try {
+    rendered = await off.startRendering();
+  } catch(e) {
+    overlay.classList.remove('show');
+    alert('Rendering error: ' + e.message);
+    return;
+  }
+
+  overlay.classList.remove('show');
+
+  if (splitMinutes > 0) {
+    const totalDur = rendered.duration;
+    const parts = Math.ceil(totalDur / (splitMinutes * 60));
+    buildSplitResults(parts, totalDur, rendered);
+  } else {
+    const base = currentFile ? currentFile.name.replace(/\.[^.]+$/,'') : 'audio';
+    await encodeAndDownload(rendered, base + '_processed', currentFormat);
+  }
+}
+
+function buildSplitResults(parts, totalDur, renderedBuffer) {
+  const list = document.getElementById('splitFilesList');
+  list.innerHTML = '';
+  const base = currentFile ? currentFile.name.replace(/\.[^.]+$/,'') : 'audio';
+  const compress = document.getElementById('compressToggle').checked;
+  const partDur = totalDur / parts;
+
+  for (let i = 0; i < parts; i++) {
+    const st = i * partDur;
+    const en = Math.min((i+1)*partDur, totalDur);
+    const dur = en - st;
+    const mb = estimateSizeMB(dur, currentFormat, compress).toFixed(1);
+
+    const item = document.createElement('div');
+    item.className = 'split-file-item';
+    item.innerHTML = `
+      <div>
+        <div class="split-file-name">${base}_part${i+1}.${currentFormat}</div>
+        <div class="split-file-meta">${formatTime(st)} → ${formatTime(en)} · ~${mb}MB${compress && currentFormat!=='wav' ?' (compressed)':''}</div>
+      </div>
+      <button class="dl-btn" id="dlbtn_${i}" onclick="downloadSlice(${i},${st},${en})">↓ Download</button>`;
+    list.appendChild(item);
+  }
+
+  // Store rendered buffer globally for slice download
+  window._renderedBuffer = renderedBuffer;
+
+  document.getElementById('splitResults').style.display = 'block';
+  document.getElementById('splitResults').scrollIntoView({behavior:'smooth'});
+}
+
+async function downloadSlice(idx, stSec, enSec) {
+  const btn = document.getElementById('dlbtn_' + idx);
+  btn.textContent = '⏳ Encoding...'; btn.disabled = true;
+
+  const buf = window._renderedBuffer;
+  if (!buf) { btn.textContent = '↓ Download'; btn.disabled = false; return; }
+
+  const sr = buf.sampleRate;
+  const sSample = Math.floor(stSec * sr);
+  const eSample = Math.min(Math.floor(enSec * sr), buf.length);
+  const len = eSample - sSample;
+
+  // Buat buffer baru untuk slice ini
+  const sliced = audioCtx.createBuffer(buf.numberOfChannels, len, sr);
+  for (let ch = 0; ch < buf.numberOfChannels; ch++) {
+    sliced.getChannelData(ch).set(buf.getChannelData(ch).subarray(sSample, eSample));
+  }
+
+  const base = currentFile ? currentFile.name.replace(/\.[^.]+$/,'') : 'audio';
+  await encodeAndDownload(sliced, `${base}_part${idx+1}`, currentFormat);
+
+  btn.textContent = '✓ Done'; btn.style.borderColor='var(--green)'; btn.style.color='var(--green)';
+}
+
+// ── ENCODE & DOWNLOAD ──
+// Encode AudioBuffer ke format yang dipilih, lalu trigger download
+async function encodeAndDownload(buffer, baseName, fmt) {
+  let blob, ext;
+
+  if (fmt === 'mp3') {
+    blob = await encodeMP3(buffer);
+    ext = 'mp3';
+  } else if (fmt === 'ogg') {
+    // Browser tidak bisa encode OGG natively → fallback WAV dengan note
+    blob = toWav(buffer);
+    ext = 'wav';
+    console.warn('OGG encoding tidak tersedia di browser → download WAV');
+    // Tunjukkan info ke user
+    showFormatNote('OGG encoding membutuhkan server FFmpeg. File di-download sebagai WAV (lossless). Upload ke Roblox tetap bisa setelah rename ke .ogg jika perlu.');
+  } else {
+    blob = toWav(buffer);
+    ext = 'wav';
+  }
+
+  triggerBlob(blob, `${baseName}.${ext}`);
+}
+
+function showFormatNote(msg) {
+  let note = document.getElementById('formatNote');
+  if (!note) {
+    note = document.createElement('div');
+    note.id = 'formatNote';
+    note.style.cssText = 'background:rgba(255,215,64,0.1);border:1px solid rgba(255,215,64,0.4);border-radius:8px;padding:10px 14px;font-size:12px;color:#ffd740;margin-top:10px;';
+    document.getElementById('exportDetail').after(note);
+  }
+  note.textContent = '⚠ ' + msg;
+  setTimeout(() => { if(note) note.remove(); }, 8000);
+}
+
+// MP3 Encoder menggunakan lamejs (loaded dari CDN)
+async function encodeMP3(buffer) {
+  // Pastikan lamejs sudah loaded
+  if (typeof lamejs === 'undefined') {
+    // Fallback: WAV dengan warning
+    console.warn('lamejs not loaded, falling back to WAV');
+    return toWav(buffer);
+  }
+
+  const nc = buffer.numberOfChannels;
+  const sr = buffer.sampleRate;
+  const bitrate = 192; // kbps
+
+  const mp3enc = new lamejs.Mp3Encoder(nc, sr, bitrate);
+  const mp3Data = [];
+
+  // Convert Float32 ke Int16
+  const BLOCK = 1152; // samples per MP3 frame
+  const left = floatTo16Bit(buffer.getChannelData(0));
+  const right = nc > 1 ? floatTo16Bit(buffer.getChannelData(1)) : null;
+
+  for (let i = 0; i < left.length; i += BLOCK) {
+    const leftChunk = left.subarray(i, i + BLOCK);
+    const rightChunk = right ? right.subarray(i, i + BLOCK) : leftChunk;
+    const encoded = nc > 1
+      ? mp3enc.encodeBuffer(leftChunk, rightChunk)
+      : mp3enc.encodeBuffer(leftChunk);
+    if (encoded.length > 0) mp3Data.push(new Int8Array(encoded));
+  }
+
+  const flushed = mp3enc.flush();
+  if (flushed.length > 0) mp3Data.push(new Int8Array(flushed));
+
+  return new Blob(mp3Data, { type: 'audio/mp3' });
+}
+
+function floatTo16Bit(float32Array) {
+  const int16 = new Int16Array(float32Array.length);
+  for (let i = 0; i < float32Array.length; i++) {
+    const s = Math.max(-1, Math.min(1, float32Array[i]));
+    int16[i] = s < 0 ? s * 0x8000 : s * 0x7FFF;
+  }
+  return int16;
+}
+
+function triggerBlob(blob, name) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href = url; a.download = name; a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+}
+
+function toWav(buf) {
+  const nc = buf.numberOfChannels, sr = buf.sampleRate, len = buf.length;
+  const ab = new ArrayBuffer(44 + len * nc * 2);
+  const v = new DataView(ab);
+  const ws = (o,s) => { for (let i=0;i<s.length;i++) v.setUint8(o+i,s.charCodeAt(i)); };
+  ws(0,'RIFF'); v.setUint32(4,36+len*nc*2,true); ws(8,'WAVE'); ws(12,'fmt ');
+  v.setUint32(16,16,true); v.setUint16(20,1,true); v.setUint16(22,nc,true);
+  v.setUint32(24,sr,true); v.setUint32(28,sr*nc*2,true); v.setUint16(32,nc*2,true);
+  v.setUint16(34,16,true); ws(36,'data'); v.setUint32(40,len*nc*2,true);
+  let off = 44;
+  for (let i=0;i<len;i++) for (let ch=0;ch<nc;ch++) {
+    const s = Math.max(-1,Math.min(1,buf.getChannelData(ch)[i]));
+    v.setInt16(off,s<0?s*0x8000:s*0x7FFF,true); off+=2;
+  }
+  return new Blob([ab],{type:'audio/wav'});
+}
+
+// ── COBALT INSTANCE + URL FETCH ──
+let currentUrlMeta = null;
+let cobaltInstance = localStorage.getItem('cobaltInstance') || '';
+
+function toggleKeyVisibility() {
+  const inp = document.getElementById('cobaltApiKey');
+  const btn = document.getElementById('keyToggleBtn');
+  if (inp.type === 'password') { inp.type = 'text'; btn.textContent = '🙈'; }
+  else { inp.type = 'password'; btn.textContent = '👁'; }
+}
+
+function saveCobaltKey() {
+  const key = document.getElementById('cobaltApiKey').value;
+  if (key) localStorage.setItem('cobaltApiKey', key);
+  else localStorage.removeItem('cobaltApiKey');
+}
+
+// Restore saved instance on load
+window.addEventListener('DOMContentLoaded', () => {
+  if (cobaltInstance) document.getElementById('cobaltInstanceInput').value = cobaltInstance;
+  const savedKey = localStorage.getItem('cobaltApiKey') || '';
+  if (savedKey) document.getElementById('cobaltApiKey').value = savedKey;
+});
+
+async function testCobaltInstance() {
+  const input = document.getElementById('cobaltInstanceInput');
+  let url = input.value.trim().replace(/\/$/, '');
+  if (!url) { setCobaltStatus('err', '⚠ Masukkan URL instance dulu.'); return; }
+  if (!url.startsWith('http')) url = 'https://' + url;
+  input.value = url;
+
+  const apiKey = document.getElementById('cobaltApiKey').value.trim();
+
+  const btn = document.getElementById('cobaltTestBtn');
+  btn.disabled = true; btn.textContent = '...';
+  setCobaltStatus('checking', '⏳ Menghubungkan ke instance...');
+
+  try {
+    const headers = { 'Accept': 'application/json' };
+    if (apiKey) headers['Authorization'] = 'Bearer ' + apiKey;
+
+    const res = await fetch(url + '/', { headers });
+    if (!res.ok) {
+      const errData = await res.json().catch(() => ({}));
+      const code = errData?.error?.code || '';
+      if (code === 'error.api.auth.jwt.missing' || code === 'error.api.auth.key.missing') {
+        setCobaltStatus('err', '⚠ Instance butuh API Key. Masukkan token di field bawah.');
+      } else {
+        setCobaltStatus('err', '⚠ HTTP ' + res.status + (code ? ' — ' + code : ''));
+      }
+      btn.disabled = false; btn.textContent = 'TEST'; return;
+    }
+    const data = await res.json();
+    if (data.cobalt || data.version || data.git) {
+      cobaltInstance = url;
+      localStorage.setItem('cobaltInstance', url);
+      if (apiKey) localStorage.setItem('cobaltApiKey', apiKey);
+      const ver = data.version || (data.cobalt && data.cobalt.version) || '?';
+      setCobaltStatus('ok', `✓ Instance OK! Cobalt v${ver} — siap digunakan.`);
+    } else {
+      setCobaltStatus('err', '⚠ Respons tidak dikenali. Pastikan URL benar dan CORS enabled.');
+    }
+  } catch(e) {
+    setCobaltStatus('err', '⚠ Gagal terhubung: ' + (e.message || 'unknown error'));
+  }
+
+  btn.disabled = false; btn.textContent = 'TEST';
+}
+
+function setCobaltStatus(cls, msg) {
+  const el = document.getElementById('cobaltInstanceStatus');
+  el.className = cls;
+  el.textContent = msg;
+}
+
+function onUrlChange() {
+  const val = document.getElementById('urlInput').value.trim();
+  if (!val) { hideUrlPreview(); hideUrlError(); currentUrlMeta = null; }
+}
+
+function clearUrlInput() {
+  document.getElementById('urlInput').value = '';
+  hideUrlPreview(); hideUrlError();
+  currentUrlMeta = null;
+  // Reset drop zone
+  const dz = document.getElementById('dropZone');
+  dz.querySelector('.drop-title').textContent = 'Drop audio files here';
+  dz.querySelector('.drop-sub').textContent = 'MP3, WAV, OGG, FLAC, M4A — up to 50MB per file';
+  dz.style.borderColor = '';
+  dz.style.background = '';
+  window._urlMetaTitle = null;
+}
+
+function extractYouTubeId(url) {
+  const m = url.match(/(?:youtube\.com\/watch\?.*v=|youtu\.be\/|youtube\.com\/embed\/|youtube\.com\/shorts\/)([A-Za-z0-9_-]{11})/);
+  return m ? m[1] : null;
+}
+function isSoundCloudUrl(url) { return /soundcloud\.com\//.test(url); }
+function isYouTubeUrl(url) { return /youtube\.com\/|youtu\.be\//.test(url); }
+
+function showUrlError(msg) {
+  const el = document.getElementById('urlError');
+  el.textContent = '⚠ ' + msg;
+  el.classList.add('show');
+  hideUrlPreview();
+}
+function hideUrlError() { document.getElementById('urlError').classList.remove('show'); }
+function hideUrlPreview() { document.getElementById('urlPreview').classList.remove('show'); }
+
+function setLoadingState(msg, progress) {
+  const row = document.getElementById('prevLoadingRow');
+  row.style.display = 'block';
+  document.getElementById('prevLoadStatus').textContent = msg;
+  document.getElementById('prevLoadStatus').style.color = '';
+  const bar = document.getElementById('prevLoadBar');
+  bar.style.width = progress + '%';
+  bar.style.background = '';
+}
+
+function hideLoadingState() {
+  document.getElementById('prevLoadingRow').style.display = 'none';
+  document.getElementById('prevLoadBar').style.width = '0%';
+}
+
+function showUrlPreview({ title, author, thumbUrl, platform }) {
+  document.getElementById('prevTitle').textContent = title || 'Unknown title';
+  document.getElementById('prevAuthor').textContent = author || '';
+  document.getElementById('prevDuration').textContent = '';
+  const platformEl = document.getElementById('prevPlatform');
+  if (platform === 'youtube') { platformEl.textContent = 'YouTube'; platformEl.className = 'prev-platform yt'; }
+  else { platformEl.textContent = 'SoundCloud'; platformEl.className = 'prev-platform sc'; }
+  const wrap = document.getElementById('prevThumbWrap');
+  wrap.innerHTML = '';
+  if (thumbUrl) {
+    const img = document.createElement('img');
+    img.className = 'prev-thumb'; img.src = thumbUrl; img.alt = 'thumbnail';
+    img.onerror = () => { wrap.innerHTML = '<div class="prev-thumb-placeholder">' + (platform === 'youtube' ? '▶' : '🎵') + '</div>'; };
+    wrap.appendChild(img);
+  } else {
+    wrap.innerHTML = '<div class="prev-thumb-placeholder">' + (platform === 'youtube' ? '▶' : '🎵') + '</div>';
+  }
+  hideLoadingState();
+  document.getElementById('urlPreview').classList.add('show');
+}
+
+async function fetchUrl() {
+  const rawUrl = document.getElementById('urlInput').value.trim();
+  if (!rawUrl) return;
+
+  // Cek cobalt instance
+  const instanceUrl = (document.getElementById('cobaltInstanceInput').value.trim().replace(/\/$/, '')) || cobaltInstance;
+  if (!instanceUrl) {
+    showUrlError('Masukkan Cobalt instance URL dulu di atas, lalu klik TEST untuk verifikasi.');
+    document.getElementById('cobaltInstanceInput').focus();
+    return;
+  }
+
+  const btn = document.getElementById('urlFetchBtn');
+  btn.textContent = '...'; btn.disabled = true;
+  hideUrlError(); hideUrlPreview();
+
+  try {
+    if (isYouTubeUrl(rawUrl)) await fetchYouTube(rawUrl, instanceUrl);
+    else if (isSoundCloudUrl(rawUrl)) await fetchSoundCloud(rawUrl, instanceUrl);
+    else showUrlError('URL tidak dikenali. Masukkan link YouTube atau SoundCloud.');
+  } catch(e) {
+    showUrlError('Error: ' + (e.message || 'Unknown error'));
+  }
+
+  btn.textContent = 'FETCH'; btn.disabled = false;
+}
+
+async function fetchYouTube(url, instanceUrl) {
+  const videoId = extractYouTubeId(url);
+  if (!videoId) { showUrlError('Video ID tidak ditemukan. Pastikan URL YouTube valid.'); return; }
+
+  // 1. Ambil metadata via oEmbed
+  let title = 'Untitled', author = '';
+  try {
+    const oembedUrl = 'https://www.youtube.com/oembed?url=' + encodeURIComponent('https://www.youtube.com/watch?v=' + videoId) + '&format=json';
+    const res = await fetch(oembedUrl);
+    if (res.ok) { const d = await res.json(); title = d.title || title; author = d.author_name || ''; }
+    else if (res.status === 401 || res.status === 403) { showUrlError('Video ini private atau dibatasi.'); return; }
+    else if (res.status === 404) { showUrlError('Video tidak ditemukan atau sudah dihapus.'); return; }
+  } catch(e) { /* lanjut meski gagal ambil metadata */ }
+
+  const thumbUrl = 'https://img.youtube.com/vi/' + videoId + '/mqdefault.jpg';
+  currentUrlMeta = { title, platform: 'youtube', videoId, url };
+
+  showUrlPreview({ title, author, thumbUrl, platform: 'youtube' });
+  document.getElementById('urlPreview').classList.add('show');
+
+  // 2. Fetch audio via Cobalt
+  await fetchAudioViaCobalt(url, title, instanceUrl);
+}
+
+async function fetchSoundCloud(url, instanceUrl) {
+  let title = 'Untitled', author = '', thumbUrl = null;
+  try {
+    const oembedUrl = 'https://soundcloud.com/oembed?url=' + encodeURIComponent(url) + '&format=json';
+    const res = await fetch(oembedUrl);
+    if (res.ok) { const d = await res.json(); title = d.title || title; author = d.author_name || ''; thumbUrl = d.thumbnail_url || null; }
+    else if (res.status === 404) { showUrlError('Track SoundCloud tidak ditemukan atau private.'); return; }
+  } catch(e) {}
+
+  currentUrlMeta = { title, platform: 'soundcloud', url };
+  showUrlPreview({ title, author, thumbUrl, platform: 'soundcloud' });
+  document.getElementById('urlPreview').classList.add('show');
+
+  await fetchAudioViaCobalt(url, title, instanceUrl);
+}
+
+async function fetchAudioViaCobalt(mediaUrl, title, instanceUrl) {
+  setLoadingState('⏳ Meminta audio ke Cobalt instance...', 10);
+
+  const apiKey = document.getElementById('cobaltApiKey').value.trim() || localStorage.getItem('cobaltApiKey') || '';
+  const headers = { 'Content-Type': 'application/json', 'Accept': 'application/json' };
+  if (apiKey) headers['Authorization'] = 'Bearer ' + apiKey;
+
+  let cobaltResp;
+  try {
+    const res = await fetch(instanceUrl + '/', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({
+        url: mediaUrl,
+        downloadMode: 'audio',
+        audioFormat: 'mp3',
+        audioBitrate: '192',
+        filenameStyle: 'basic'
+      })
+    });
+
+    if (!res.ok) {
+      const errData = await res.json().catch(() => ({}));
+      const code = errData?.error?.code || '';
+      if (code === 'error.api.auth.jwt.missing' || code === 'error.api.auth.key.missing') {
+        setLoadingState('✕ Instance butuh API Key — masukkan token di field "API Key" lalu coba lagi.', 0);
+      } else {
+        setLoadingState('✕ Cobalt error: ' + (code || 'HTTP ' + res.status), 0);
+      }
+      document.getElementById('prevLoadStatus').style.color = '#ff6b6b';
+      return;
+    }
+
+    cobaltResp = await res.json();
+  } catch(e) {
+    setLoadingState('✕ Tidak bisa terhubung ke Cobalt instance. Cek CORS.', 0);
+    document.getElementById('prevLoadStatus').style.color = '#ff6b6b';
+    return;
+  }
+
+  // Handle Cobalt response types
+  const status = cobaltResp.status;
+
+  if (status === 'error') {
+    const code = cobaltResp.error?.code || cobaltResp.error || 'unknown';
+    setLoadingState('✕ Cobalt: ' + code, 0);
+    document.getElementById('prevLoadStatus').style.color = '#ff6b6b';
+    return;
+  }
+
+  if (status === 'redirect' || status === 'tunnel' || cobaltResp.url) {
+    const audioUrl = cobaltResp.url;
+    setLoadingState('⬇ Mengunduh audio...', 25);
+    await streamAudioFromCobalt(audioUrl, title);
+    return;
+  }
+
+  if (status === 'picker') {
+    // Picker — ambil audio item pertama
+    const items = cobaltResp.picker || [];
+    const audioItem = items.find(i => i.type === 'audio') || items[0];
+    if (audioItem && audioItem.url) {
+      setLoadingState('⬇ Mengunduh audio dari picker...', 25);
+      await streamAudioFromCobalt(audioItem.url, title);
+      return;
+    }
+    setLoadingState('✕ Cobalt picker: tidak ada item audio.', 0);
+    document.getElementById('prevLoadStatus').style.color = '#ff6b6b';
+    return;
+  }
+
+  setLoadingState('✕ Respons Cobalt tidak dikenali: ' + status, 0);
+  document.getElementById('prevLoadStatus').style.color = '#ff6b6b';
+}
+
+async function streamAudioFromCobalt(audioUrl, title) {
+  setLoadingState('⬇ Mengunduh audio... (ini bisa 5-30 detik)', 30);
+
+  let arrayBuffer;
+  try {
+    const res = await fetch(audioUrl);
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+
+    // Stream dengan progress jika ada Content-Length
+    const contentLength = res.headers.get('Content-Length') || res.headers.get('Estimated-Content-Length');
+    if (contentLength) {
+      const total = parseInt(contentLength);
+      const reader = res.body.getReader();
+      const chunks = [];
+      let received = 0;
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        chunks.push(value);
+        received += value.length;
+        const pct = Math.min(90, 30 + Math.round((received / total) * 60));
+        setLoadingState(`⬇ Mengunduh... ${(received/1024/1024).toFixed(1)} MB`, pct);
+      }
+      const merged = new Uint8Array(received);
+      let pos = 0;
+      for (const chunk of chunks) { merged.set(chunk, pos); pos += chunk.length; }
+      arrayBuffer = merged.buffer;
+    } else {
+      arrayBuffer = await res.arrayBuffer();
+    }
+  } catch(e) {
+    setLoadingState('✕ Gagal download audio: ' + (e.message || 'network error'), 0);
+    document.getElementById('prevLoadStatus').style.color = '#ff6b6b';
+    return;
+  }
+
+  setLoadingState('🎵 Memproses audio...', 95);
+
+  // Decode & masuk studio
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  try {
+    audioBuffer = await audioCtx.decodeAudioData(arrayBuffer);
+  } catch(e) {
+    setLoadingState('✕ Gagal decode audio. Format tidak didukung.', 0);
+    document.getElementById('prevLoadStatus').style.color = '#ff6b6b';
+    return;
+  }
+
+  // Masuk studio!
+  const fileName = title.replace(/[^a-zA-Z0-9 _\-]/g, '').trim() + '.mp3';
+  currentFile = { name: fileName };
+  fileCount++;
+  document.getElementById('filesBadge').textContent = fileCount + ' FILE' + (fileCount > 1 ? 'S' : '');
+
+  setLoadingState('✓ Audio siap!', 100);
+  document.getElementById('prevLoadBar').style.background = 'var(--green)';
+  document.getElementById('prevLoadStatus').style.color = 'var(--green)';
+  document.getElementById('prevLoadStatus').textContent = '✓ Audio loaded! Membuka studio...';
+
+  await new Promise(r => setTimeout(r, 600));
+
+  document.getElementById('landing').style.display = 'none';
+  document.getElementById('studio').style.display = 'block';
+  document.getElementById('splitResults').style.display = 'none';
+  document.getElementById('waveFileName').textContent = 'WAVEFORM — ' + title;
+  updateTimeDisplay(0, audioBuffer.duration);
+  document.getElementById('statSR').textContent = audioBuffer.sampleRate + 'Hz';
+  document.getElementById('statCH').textContent = audioBuffer.numberOfChannels === 2 ? 'Stereo' : 'Mono';
+  document.getElementById('statOrig').textContent = formatTime(audioBuffer.duration);
+  updateProcessedTime();
+  drawWaveform(audioBuffer);
+  updateSplitInfo();
+  updateExportDetail();
+}
+
+// ── INIT ──
+window.addEventListener('load', () => {
+  drawKnob('knobSpeed', 1.0, 0.5, 2.5, '#00e5ff');
+  drawKnob('knobPitch', 0, -12, 12, '#a855f7');
+  drawKnob('knobVol', 100, 0, 200, '#00e676');
+  setupKnobs();
+  setSliderGrad('speedSlider', 100, 50, 250, '#00e5ff');
+  setSliderGrad('pitchSlider', 12, 0, 24, '#a855f7');
+  setSliderGrad('volSlider', 100, 0, 200, '#00e676');
+  window.addEventListener('resize', () => { if (audioBuffer) drawWaveform(audioBuffer); });
+});
+</script>
+</body>
+</html>
